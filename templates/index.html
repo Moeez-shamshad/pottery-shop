@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+  <h1>Machinery and tools for your poultry farm</h1>
+  <p>Choose what you need, set the quantity and send your order on WhatsApp.</p>
+</section>
+<main class="shop">
+  <div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search products" aria-label="Search products">
+      <select id="cat" aria-label="Category"><option value="">All categories</option>
+        {% for c in products|map(attribute="category")|unique %}<option>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="grid">
+      {% for p in products %}
+      <article class="card" data-id="{{ p.id }}" data-name="{{ p.name }}" data-cat="{{ p.category }}" data-price="{{ p.price }}" data-stock="{{ p.stock }}">
+        {% if p.mime %}<img src="/image/{{ p.id }}?v={{ p.version }}" alt="{{ p.name }}" loading="lazy">{% else %}<div class="noimg">No photo</div>{% endif %}
+        <h2>{{ p.name }}</h2>
+        <p>{{ p.description }}</p>
+        <p class="price">Rs {{ "{:,}".format(p.price) }}</p>
+        <p class="stock">{% if p.stock %}{{ p.stock }} in stock{% else %}Out of stock{% endif %}</p>
+        <button class="add" {% if not p.stock %}disabled{% endif %}>Add to order</button>
+      </article>
+      {% else %}<p>No products yet. Log in as admin to add the first one.</p>{% endfor %}
+    </div>
+  </div>
+  <aside>
+    <h2>Your order</h2>
+    <ul id="lines"></ul>
+    <p class="price" id="total"></p>
+    <form method="post" action="/order" id="buy">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <input type="hidden" name="cart" id="cart">
+      <label>Your name <input name="customer" required maxlength="80"></label>
+      <button id="go" disabled>Buy on WhatsApp</button>
+    </form>
+  </aside>
+</main>
+<script>
+const cart = {}, $ = id => document.getElementById(id);
+const cards = [...document.querySelectorAll('.card')];
+function draw() {
+  let total = 0;
+  $('lines').replaceChildren(...Object.entries(cart).map(([id, q]) => {
+    const d = cards.find(c => c.dataset.id === id).dataset;
+    total += q * d.price;
+    const li = document.createElement('li'), name = document.createElement('span'), input = document.createElement('input');
+    name.textContent = d.name;
+    Object.assign(input, {type: 'number', min: 0, max: d.stock, value: q, ariaLabel: 'Quantity of ' + d.name});
+    input.onchange = () => {
+      const n = Math.min(Math.floor(+input.value), +d.stock);
+      n > 0 ? cart[id] = n : delete cart[id];
+      draw();
+    };
+    li.append(name, input);
+    return li;
+  }));
+  $('total').textContent = total ? 'Total: Rs ' + total.toLocaleString('en-US') : 'Nothing selected yet.';
+  $('cart').value = JSON.stringify(cart);
+  $('go').disabled = !total && !Object.keys(cart).length;
+}
+cards.forEach(c => c.querySelector('.add').onclick = () => {
+  cart[c.dataset.id] = Math.min((cart[c.dataset.id] || 0) + 1, +c.dataset.stock);
+  draw();
+});
+$('search').oninput = $('cat').onchange = () => cards.forEach(c =>
+  c.hidden = !c.dataset.name.toLowerCase().includes($('search').value.toLowerCase())
+    || ($('cat').value && c.dataset.cat !== $('cat').value));
+draw();
+</script>
+{% endblock %}

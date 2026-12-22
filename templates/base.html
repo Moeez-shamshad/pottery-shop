@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poultry Farm Equipment</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/">Poultry Farm Equipment</a>
+  <nav>{% if session.admin %}<a href="/admin">Admin</a>{% else %}<a href="/admin/login">Admin login</a>{% endif %}</nav>
+</header>
+{% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+{% block body %}{% endblock %}
+<footer>Orders are confirmed on WhatsApp.</footer>
+</body>
+</html>
