@@ -47,8 +47,7 @@ class Order(db.Model):
     created = db.Column(db.DateTime, server_default=db.func.now())
 
 
-with app.app_context():
-    db.create_all()
+import inventory
 
 
 @app.before_request
@@ -63,9 +62,14 @@ def require_admin():
         abort(redirect(url_for("login")))
 
 
+record = inventory.init(app, db, Product, Order, require_admin)
+with app.app_context():
+    db.create_all()
+
+
 @app.get("/")
 def index():
-    products = Product.query.filter_by(active=True).order_by(Product.category, Product.name).all()
+    products = Product.query.filter(Product.active, Product.price > 0).order_by(Product.category, Product.name).all()
     return render_template("index.html", products=products)
 
 
@@ -120,45 +124,6 @@ def logout():
     return redirect(url_for("index"))
 
 
-@app.get("/admin")
-def admin():
-    require_admin()
-    edit = db.session.get(Product, request.args.get("edit", 0, type=int))
-    return render_template(
-        "admin.html", edit=edit,
-        products=Product.query.filter_by(active=True).order_by(Product.name).all(),
-        orders=Order.query.order_by(Order.id.desc()).limit(50).all())
-
-
-@app.post("/admin/save")
-def save():
-    require_admin()
-    f = request.form
-    pid = f.get("id", type=int)
-    p = db.get_or_404(Product, pid) if pid else Product(version=0)
-    p.name, p.category = f["name"].strip()[:120], f["category"].strip()[:60]
-    p.description = f.get("description", "").strip()
-    p.price = max(0, f.get("price", 0, type=int))
-    p.stock = max(0, f.get("stock", 0, type=int))
-    photo = f.get("photo", "")  # resized in the browser, sent as a data URL
-    if photo.startswith("data:image/jpeg;base64,"):
-        p.image = base64.b64decode(photo.split(",", 1)[1])
-        p.mime, p.version = "image/jpeg", p.version + 1
-    db.session.add(p)
-    db.session.commit()
-    flash("Product saved.")
-    return redirect(url_for("admin"))
-
-
-@app.post("/admin/delete/<int:pid>")
-def delete(pid):
-    require_admin()
-    db.get_or_404(Product, pid).active = False
-    db.session.commit()
-    flash("Product deleted.")
-    return redirect(url_for("admin"))
-
-
 @app.post("/admin/order/<int:oid>/<action>")
 def update_order(oid, action):
     require_admin()
@@ -179,6 +144,9 @@ def update_order(oid, action):
                 flash(f"Not enough stock for {i['name']}.")
                 return redirect(url_for("admin"))
             left.append(f"{i['name']}: {db.session.get(Product, i['id']).stock} left")
+    if action == "confirm":
+        record("out", [(db.session.get(Product, i["id"]), i["qty"], i["price"]) for i in o.items],
+               party=o.customer, note=f"Website order #{oid}")
     db.session.commit()
     flash(f"Order #{oid} {status}. " + ", ".join(left))
     return redirect(url_for("admin"))

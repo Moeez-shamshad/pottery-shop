@@ -1,0 +1,24 @@
+.adm{max-width:760px;margin:auto;padding:16px;font-size:1.15rem}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.tile{display:grid;place-items:center;padding:28px 8px;border-radius:24px;color:#fff;text-decoration:none;font-size:1.7rem;font-weight:600;box-shadow:0 6px 0 #0003;animation:pop .4s both;transition:transform .15s}
+.tile:hover,.row:hover{transform:translateY(-4px)}.tile:active{transform:scale(.95)}
+.tile i{font-size:4rem;font-style:normal;animation:bob 2.5s ease-in-out infinite}
+.t1{background:#1769c2}.t2{background:#c4441c}.t3{background:#18834a}.t4{background:#7b3fb5}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fff;border-left:8px solid #1769c2;border-radius:12px;padding:12px;margin:10px 0;text-decoration:none;color:var(--ink);transition:transform .15s}
+.row[hidden]{display:none}.row span{width:100%}.row b{flex:1}.row.in{border-color:#18834a}.row.out{border-color:#c4441c}
+.row img,.row i{width:56px;height:56px;object-fit:cover;font-size:2rem;font-style:normal}
+.row em{font-size:1.8rem;font-style:normal;font-weight:700}
+.back,.btn{display:inline-block;background:var(--yellow);color:var(--ink);padding:12px 20px;border-radius:12px;font-weight:600;text-decoration:none;margin:4px 0}
+.btn.in{background:#18834a;color:#fff}.btn.out{background:#c4441c;color:#fff}
+.card{display:block;background:#fff;border-radius:16px;padding:16px;margin:12px 0;overflow-x:auto}
+.adm button{padding:12px 20px;margin:4px 0;border-radius:12px}
+.adm>input,.adm>select{width:100%}
+.line{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px}.line input{min-width:0;width:100%}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.nums div{background:#1769c2;color:#fff;border-radius:16px;padding:12px}.nums b{display:block;font-size:2.2rem}
+.nums .in{background:#18834a}.nums .out{background:#c4441c}
+.big{max-width:100%;max-height:420px;border-radius:12px}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{header,footer,.back,.adm button{display:none!important}}
