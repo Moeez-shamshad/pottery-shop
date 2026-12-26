@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin.css?v=8">
+<link rel="stylesheet" href="/admin.css?v=9">
 {% set token %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endset %}
 {% macro d(x) %}{{ x.strftime("%d %b %Y") }}{% endmacro %}
 {% macro rs(n) %}Rs {{ "{:,}".format(n) }}{% endmacro %}

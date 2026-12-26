@@ -78,3 +78,20 @@ body{background:var(--paper);font-family:Manrope,sans-serif}footer{display:none}
   .savebar{flex-wrap:wrap}.savebar button{width:100%}
   .billbar a{font-size:1rem}.stats b{font-size:1.7rem}
 }
+/* compact sizes on phones */
+@media(max-width:760px){
+  html{font-size:14px}body{font-size:14px}
+  .adm{padding:10px 8px;font-size:1rem}.adm h1{font-size:1.25rem}.adm h2{margin:16px 0 8px}
+  .head{padding-bottom:8px;margin-bottom:12px}
+  .menu{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .menu a{min-height:0;padding:14px;border-radius:12px;box-shadow:none}
+  .menu svg{width:28px;height:28px}.menu b{font-size:1.1rem;margin-top:8px}.menu span{font-size:.85rem;line-height:1.35}
+  .billbar{gap:8px;margin-bottom:10px}.billbar a{padding:10px 4px;font-size:.95rem;border-radius:8px}
+  .adm button,.button{min-height:40px;padding:8px 14px;font-size:1rem}
+  .back{padding:6px 12px;margin-bottom:10px}
+  .adm input:not([type=hidden]){height:40px;font-size:16px}
+  .adm td{padding:3px 10px}.adm tr{padding:6px 0}.pad{padding:12px}
+  .thumb{width:36px;height:36px}.quick{padding:6px 10px}
+  .stats{grid-template-columns:repeat(3,1fr);gap:6px}.stats div{padding:8px}.stats b{font-size:1.3rem}
+  .total b,.savebar b{font-size:1.2rem}.savebar{padding:8px 10px}
+}
