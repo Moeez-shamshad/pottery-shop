@@ -15,7 +15,7 @@
 {% endmacro %}
 {% set here = request.path %}
 <main class="adm">
-{% if page in ["home", "manage"] %}<div class="billbar"><a href="/admin/bill/new/in">📥 Make IN bill</a><a href="/admin/bill/new/out">📤 Make OUT bill</a></div>{% endif %}
+{% if page == "home" %}<div class="billbar"><a href="/admin/bill/new/in">📥 Make IN bill</a><a href="/admin/bill/new/out">📤 Make OUT bill</a></div>{% endif %}
 {% if page != "home" %}<a class="back" href="/admin">&#8592; Back to menu</a>{% endif %}
 
 {% if page == "home" %}
