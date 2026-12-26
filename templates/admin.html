@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin.css?v=4">
+<link rel="stylesheet" href="/admin.css?v=5">
 {% set token %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endset %}
 {% macro d(x) %}{{ x.strftime("%d %b %Y") }}{% endmacro %}
 {% macro rs(n) %}Rs {{ "{:,}".format(n) }}{% endmacro %}
@@ -15,6 +15,7 @@
 {% endmacro %}
 {% set here = request.path %}
 <main class="adm">
+{% if page in ["home", "manage"] %}<div class="billbar"><a href="/admin/bill/new/in">📥 Make IN bill</a><a href="/admin/bill/new/out">📤 Make OUT bill</a></div>{% endif %}
 {% if page != "home" %}<a class="back" href="/admin">&#8592; Back to menu</a>{% endif %}
 
 {% if page == "home" %}
@@ -88,7 +89,6 @@
 <form method="post" action="/admin/bill/{{ bill.id }}/delete" onsubmit="return confirm('Delete this bill and correct the stock?')">{{ token }}<button class="quiet danger">Delete bill</button></form>
 
 {% elif page == "manage" %}
-<div class="filter"><a class="button" href="/admin/bill/new/in">Make IN bill</a> <a class="button" href="/admin/bill/new/out">Make OUT bill</a></div>
 {{ head("Edit product" if edit else "Add a product", "Name, quantity and price are required.") }}
 <form class="panel pad" method="post" action="/admin/save">{{ token }}
 <input type="hidden" name="id" value="{{ edit.id if edit }}"><input type="hidden" name="photo" id="photo">

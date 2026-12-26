@@ -54,3 +54,7 @@ body{background:var(--paper);font-family:Manrope,sans-serif}footer{display:none}
 @media(max-width:640px){.menu{grid-template-columns:1fr}.menu a{min-height:180px}}
 @media(prefers-reduced-motion:reduce){.menu a{transition:none}}
 @media print{.back{display:none}}
+.billbar{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.billbar a{text-align:center;padding:16px 8px;border-radius:12px;background:var(--in);color:#fff;font-weight:700;font-size:1.15rem;text-decoration:none}
+.billbar a+a{background:var(--out)}.billbar a:hover{filter:brightness(1.1)}
+@media print{.billbar{display:none}}
