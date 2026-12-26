@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin.css?v=5">
+<link rel="stylesheet" href="/admin.css?v=6">
 {% set token %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endset %}
 {% macro d(x) %}{{ x.strftime("%d %b %Y") }}{% endmacro %}
 {% macro rs(n) %}Rs {{ "{:,}".format(n) }}{% endmacro %}
@@ -66,12 +66,12 @@
 <div class="fields"><label>Date <input type="date" name="day" required value="{{ request.form.day or today }}"></label>
 <label>{{ "Bought from" if kind == "in" else "Sold or sent to" }} (optional) <input name="party" value="{{ request.form.party }}"></label></div>
 <input class="find" type="search" placeholder="Search product name" aria-label="Search">
-<div class="panel"><table><tr><th>Product</th><th>Quantity</th><th>Price each (Rs)</th><th>Total</th></tr>
+<div class="panel"><table><tr><th>Product</th><th>In stock now</th><th>Quantity {{ "coming in" if kind == "in" else "going out" }}</th><th>Left after bill</th><th>Price each (Rs)</th><th>Total</th></tr>
 {% for p in products %}{% set old = rows|selectattr("0","equalto",p.name)|first %}
-<tr class="pick line" data-name="{{ p.name|lower }}"><td><div class="item">{{ pic(p) }}<div>{{ p.name }}<small>{{ p.stock }} in stock</small></div></div><input type="hidden" name="item" value="{{ p.name }}"></td>
-<td><input type="number" name="qty" min="0" value="{{ old[1] if old }}" placeholder="0" aria-label="Quantity"></td>
+<tr class="pick line" data-name="{{ p.name|lower }}" data-stock="{{ p.stock }}" data-kind="{{ kind }}"><td><div class="item">{{ pic(p) }}<div>{{ p.name }}</div></div><input type="hidden" name="item" value="{{ p.name }}"></td><td><b>{{ p.stock }}</b></td>
+<td><input type="number" name="qty" min="0" value="{{ old[1] if old }}" placeholder="0" aria-label="Quantity" {% if kind == "out" %}max="{{ p.stock }}" {{ "disabled" if p.stock < 1 }}{% endif %}><small class="warn" role="alert"></small></td><td><b class="after">{{ p.stock }}</b></td>
 <td><input type="number" name="rate" min="0" value="{{ old[2] if old else p.price }}" required aria-label="Price each"></td><td class="amount">Rs 0</td></tr>
-{% else %}<tr><td colspan="4">Add a product first.</td></tr>{% endfor %}</table></div>
+{% else %}<tr><td colspan="6">Add a product first.</td></tr>{% endfor %}</table></div>
 <div class="fields"><label>Note (optional) <input name="note" value="{{ request.form.note }}"></label>
 <label>Photo of supplier or customer bill (optional) <input type="file" accept="image/*" data-to="photo"></label></div>
 <input type="hidden" name="photo" id="photo" value="{{ request.form.photo }}">
@@ -114,7 +114,12 @@ const money = n => 'Rs ' + n.toLocaleString('en-US');
 function sum() {
   let grand = 0;
   all('.line').forEach(r => {
-    const n = (+r.querySelector('[name=qty]').value || 0) * (+r.querySelector('[name=rate]').value || 0);
+    const q = r.querySelector('[name=qty]'), have = +r.dataset.stock, out = r.dataset.kind === 'out';
+    const warn = r.querySelector('.warn');
+    if (out && +q.value > have) { q.value = have; warn.textContent = 'Only ' + have + ' left'; }
+    else if (+q.value < have) warn.textContent = '';
+    r.querySelector('.after').textContent = have + (out ? -1 : 1) * (+q.value || 0);
+    const n = (+q.value || 0) * (+r.querySelector('[name=rate]').value || 0);
     grand += n; r.querySelector('.amount').textContent = money(n);
   });
   const g = document.getElementById('grand'); if (g) g.textContent = money(grand);
