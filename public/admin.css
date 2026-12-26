@@ -31,3 +31,16 @@ body{background:var(--paper);font-family:Manrope,sans-serif}footer{display:none}
 .savebar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--gold);border-radius:10px;padding:12px 18px}
 .savebar b{font-size:1.5rem;margin-left:8px}.photo{max-width:100%}
 @media print{header,.tabs,.adm button{display:none!important}}
+/* one spacing and alignment system for every section */
+.adm{max-width:1040px}
+.head{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:24px}.title .head{border:0;padding:0;margin:0}
+.adm h2{font-size:1.05rem;margin:28px 0 12px;padding-left:10px;border-left:4px solid var(--gold)}
+.pad h2:first-of-type{margin-top:0}
+.cards{grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:0}.cards a{min-height:128px}
+.fields{gap:16px;margin-bottom:16px}.adm .fields label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;margin:0}
+.adm input:not([type=hidden]){height:46px;border:1px solid var(--line);background:#fff}.adm input[type=file]{padding:9px}
+.filter{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.adm th,.adm td{text-align:left;border-bottom:1px solid var(--line)}.adm tr:last-child td{border-bottom:0}
+.adm td:last-child,.adm th:last-child{text-align:right}
+.pad .save{margin-top:8px;min-width:200px}
+@media(max-width:800px){.cards{grid-template-columns:1fr}.cards a{min-height:0}}

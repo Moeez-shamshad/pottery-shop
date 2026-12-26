@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/admin.css?v=3">
 {% set token %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endset %}
 {% macro d(x) %}{{ x.strftime("%d %b %Y") }}{% endmacro %}
 {% macro rs(n) %}Rs {{ "{:,}".format(n) }}{% endmacro %}
@@ -19,11 +19,15 @@
 
 {% if page == "home" %}
 {{ head("What would you like to do?", "Choose one. Each box says what it is for.") }}
+<h2>Daily work</h2>
 <div class="cards">
   <a href="/admin/bill/new/in"><b>Receive stock</b><span>Use when goods arrive at your shop.</span></a>
   <a href="/admin/bill/new/out"><b>Send out stock</b><span>Use when goods are sold or leave your shop.</span></a>
   <a href="/admin/stock"><b>Check stock</b><span>See how many of each item are left, and the price.</span></a>
   <a href="/admin/manage"><b>Add or edit a product</b><span>Create a new item or change its price and picture.</span></a>
+</div>
+<h2>History</h2>
+<div class="cards">
   <a href="/admin/records/in"><b>Incoming history</b><span>See what arrived on any date.</span></a>
   <a href="/admin/records/out"><b>Outgoing history</b><span>See what left on any date.</span></a>
 </div>
@@ -90,10 +94,11 @@
 {{ head("Edit product" if edit else "Add a product", "Name, quantity and price are required.") }}
 <form class="panel pad" method="post" action="/admin/save">{{ token }}
 <input type="hidden" name="id" value="{{ edit.id if edit }}"><input type="hidden" name="photo" id="photo">
+<h2>Product details</h2>
 <div class="fields"><label>Product name <input name="name" required value="{{ edit.name if edit }}"></label>
 <label>Quantity in stock <input type="number" name="stock" min="0" required value="{{ edit.stock if edit }}"></label>
 <label>Selling price (Rs) <input type="number" name="price" min="1" required value="{{ edit.price if edit }}"></label>
-<label>Category (optional) <input name="category" value="{{ edit.category if edit }}"></label>
+</div><h2>Extra details</h2><div class="fields"><label>Category (optional) <input name="category" value="{{ edit.category if edit }}"></label>
 <label>Picture (optional) <input type="file" accept="image/*" data-to="photo"></label></div>
 <button class="save">{{ "Save changes" if edit else "Add product" }}</button></form>
 {% if edit %}<form method="post" action="/admin/delete/{{ edit.id }}" onsubmit="return confirm('Delete this product?')">{{ token }}<button class="quiet danger">Delete product</button></form>{% endif %}
