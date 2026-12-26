@@ -44,3 +44,13 @@ body{background:var(--paper);font-family:Manrope,sans-serif}footer{display:none}
 .adm td:last-child,.adm th:last-child{text-align:right}
 .pad .save{margin-top:8px;min-width:200px}
 @media(max-width:800px){.cards{grid-template-columns:1fr}.cards a{min-height:0}}
+/* four-option menu */
+.back{display:inline-block;margin-bottom:18px;padding:9px 16px;background:#fff;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:600}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+.menu a{display:flex;flex-direction:column;min-height:220px;padding:30px;border-radius:16px;background:var(--navy);border:1px solid var(--gold);box-shadow:inset 0 0 0 6px var(--navy),inset 0 0 0 7px #b8903f55;color:#fff;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.menu a:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 6px var(--navy),inset 0 0 0 7px var(--gold),0 16px 32px #0f2a2433}
+.menu svg{width:52px;height:52px;fill:none;stroke:#d8b665;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}
+.menu b{font-size:1.9rem;margin-top:18px}.menu span{color:#c9d4cf}
+@media(max-width:640px){.menu{grid-template-columns:1fr}.menu a{min-height:180px}}
+@media(prefers-reduced-motion:reduce){.menu a{transition:none}}
+@media print{.back{display:none}}
