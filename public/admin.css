@@ -59,3 +59,5 @@ body{background:var(--paper);font-family:Manrope,sans-serif}footer{display:none}
 .billbar a+a{background:var(--out)}.billbar a:hover{filter:brightness(1.1)}
 @media print{.billbar{display:none}}
 .warn{display:block;color:var(--out);font-weight:600}
+.quick{display:inline-block;padding:8px 12px;border-radius:8px;color:#fff;font-weight:700;text-decoration:none;white-space:nowrap;margin:2px}
+.quick.in{background:var(--in);color:#fff}.quick.out{background:var(--out);color:#fff}

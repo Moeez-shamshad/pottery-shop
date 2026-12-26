@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin.css?v=6">
+<link rel="stylesheet" href="/admin.css?v=7">
 {% set token %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endset %}
 {% macro d(x) %}{{ x.strftime("%d %b %Y") }}{% endmacro %}
 {% macro rs(n) %}Rs {{ "{:,}".format(n) }}{% endmacro %}
@@ -41,13 +41,14 @@
 {% set value = namespace(v=0) %}{% for p in products %}{% set value.v = value.v + p.stock * p.price %}{% endfor %}
 <p class="total">Total stock value <b>{{ rs(value.v) }}</b></p>
 <input class="find" type="search" placeholder="Search product name, for example: cup" aria-label="Search">
-<div class="panel"><table><tr><th>Product</th><th>Price</th><th>Left</th><th>Value</th></tr>
+<div class="panel"><table><tr><th>Product</th><th>Price</th><th>Left</th><th>Value</th><th></th></tr>
 {% for p in products %}<tr class="pick" data-name="{{ p.name|lower }}"><td><a class="item" href="/admin/item/{{ p.id }}">{{ pic(p) }}{{ p.name }}</a></td>
-<td>{{ rs(p.price) }}</td><td><b class="{{ 'low' if p.stock < 5 }}">{{ p.stock }}</b></td><td>{{ rs(p.stock * p.price) }}</td></tr>
+<td>{{ rs(p.price) }}</td><td><b class="{{ 'low' if p.stock < 5 }}">{{ p.stock }}</b></td><td>{{ rs(p.stock * p.price) }}</td><td><a class="quick in" href="/admin/bill/new/in?item={{ p.id }}">+ Add stock</a> <a class="quick out" href="/admin/bill/new/out?item={{ p.id }}">− Take out</a></td></tr>
 {% else %}<tr><td colspan="4">No products yet.</td></tr>{% endfor %}</table></div>
 
 {% elif page == "item" %}
 <div class="item title">{{ pic(p) }}{{ head(p.name, "Price " ~ rs(p.price)) }}</div>
+<p><a class="quick in" href="/admin/bill/new/in?item={{ p.id }}">+ Add stock</a> <a class="quick out" href="/admin/bill/new/out?item={{ p.id }}">− Take out</a></p>
 <div class="stats"><div>Left now<b>{{ p.stock }}</b></div><div>Received<b class="in">{{ totals["in"][0] }}</b>{{ rs(totals["in"][1]) }}</div><div>Sent out<b class="out">{{ totals["out"][0] }}</b>{{ rs(totals["out"][1]) }}</div></div>
 <form class="filter">From <input type="date" name="from" value="{{ start or '' }}"> to <input type="date" name="to" value="{{ end or '' }}"> <button>Show these dates</button> <a href="?">All dates</a></form>
 <div class="panel"><table><tr><th>Date</th><th>Type</th><th>Quantity</th><th>Price</th><th>Name</th><th></th></tr>
@@ -62,14 +63,14 @@
 
 {% elif page == "newbill" %}
 {{ head("Receive stock" if kind == "in" else "Send out stock", "Type the quantity next to each product, check the price, then save.") }}
-<form method="post">{{ token }}
+<form method="post">{{ token }}<input type="hidden" name="once" value="{{ once }}">
 <div class="fields"><label>Date <input type="date" name="day" required value="{{ request.form.day or today }}"></label>
 <label>{{ "Bought from" if kind == "in" else "Sold or sent to" }} (optional) <input name="party" value="{{ request.form.party }}"></label></div>
 <input class="find" type="search" placeholder="Search product name" aria-label="Search">
 <div class="panel"><table><tr><th>Product</th><th>In stock now</th><th>Quantity {{ "coming in" if kind == "in" else "going out" }}</th><th>Left after bill</th><th>Price each (Rs)</th><th>Total</th></tr>
-{% for p in products %}{% set old = rows|selectattr("0","equalto",p.name)|first %}
-<tr class="pick line" data-name="{{ p.name|lower }}" data-stock="{{ p.stock }}" data-kind="{{ kind }}"><td><div class="item">{{ pic(p) }}<div>{{ p.name }}</div></div><input type="hidden" name="item" value="{{ p.name }}"></td><td><b>{{ p.stock }}</b></td>
-<td><input type="number" name="qty" min="0" value="{{ old[1] if old }}" placeholder="0" aria-label="Quantity" {% if kind == "out" %}max="{{ p.stock }}" {{ "disabled" if p.stock < 1 }}{% endif %}><small class="warn" role="alert"></small></td><td><b class="after">{{ p.stock }}</b></td>
+{% for p in products %}{% set old = rows|selectattr("0","equalto",p.id|string)|first %}
+<tr class="pick line" data-name="{{ p.name|lower }}" data-stock="{{ p.stock }}" data-kind="{{ kind }}"><td><div class="item">{{ pic(p) }}<div>{{ p.name }}</div></div><input type="hidden" name="pid" value="{{ p.id }}"></td><td><b>{{ p.stock }}</b></td>
+<td><input type="number" name="qty" min="0" value="{{ old[1] if old }}" placeholder="0" step="1" aria-label="Quantity" {{ "autofocus" if request.args.item == p.id|string }} {% if kind == "out" %}max="{{ p.stock }}" {{ "disabled" if p.stock < 1 }}{% endif %}><small class="warn" role="alert"></small></td><td><b class="after">{{ p.stock }}</b></td>
 <td><input type="number" name="rate" min="0" value="{{ old[2] if old else p.price }}" required aria-label="Price each"></td><td class="amount">Rs 0</td></tr>
 {% else %}<tr><td colspan="6">Add a product first.</td></tr>{% endfor %}</table></div>
 <div class="fields"><label>Note (optional) <input name="note" value="{{ request.form.note }}"></label>
@@ -90,7 +91,7 @@
 
 {% elif page == "manage" %}
 {{ head("Edit product" if edit else "Add a product", "Name, quantity and price are required.") }}
-<form class="panel pad" method="post" action="/admin/save">{{ token }}
+<form class="panel pad" method="post" action="/admin/save">{{ token }}<input type="hidden" name="once" value="{{ once }}"><input type="hidden" name="was" value="{{ edit.stock if edit }}">
 <input type="hidden" name="id" value="{{ edit.id if edit }}"><input type="hidden" name="photo" id="photo">
 <h2>Product details</h2>
 <div class="fields"><label>Product name <input name="name" required value="{{ edit.name if edit }}"></label>
@@ -110,6 +111,7 @@ all('.find').forEach(f => {
   f.oninput = () => all('.pick').forEach(c => c.hidden = !c.dataset.name.includes(f.value.toLowerCase().trim()));
   f.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
 });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 const money = n => 'Rs ' + n.toLocaleString('en-US');
 function sum() {
   let grand = 0;

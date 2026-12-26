@@ -1,5 +1,7 @@
 import base64
+from uuid import uuid4
 from datetime import date, datetime, timedelta, timezone
+from sqlalchemy.exc import IntegrityError
 from flask import Response, abort, flash, redirect, render_template, request, url_for
 
 
@@ -39,6 +41,22 @@ def init(app, db, Product, Order, require_admin):
         price = db.Column(db.Integer, default=0)
         product = db.relationship(Product)
 
+    class Once(db.Model):  # each form can be saved only one time
+        key = db.Column(db.String(40), primary_key=True)
+
+    def first_time():
+        db.session.add(Once(key=request.form.get("once", "")[:40] or "none"))
+        try:
+            db.session.flush()
+            return True
+        except IntegrityError:
+            db.session.rollback()
+            flash("This was already saved. Nothing was added twice.")
+            return False
+
+    def same_name(name):
+        return Product.query.filter(Product.active, db.func.lower(Product.name) == name.lower()).first()
+
     def record(kind, lines, when=None, party="", note="", image=None):
         """lines = [(product, qty, price)]. Changes stock and saves history."""
         bill = Bill(kind=kind, day=when or today(), party=party, note=note,
@@ -57,7 +75,7 @@ def init(app, db, Product, Order, require_admin):
 
     def page(name, **data):
         require_admin()
-        return render_template("admin.html", page=name, today=today(), **data)
+        return render_template("admin.html", once=uuid4().hex, page=name, today=today(), **data)
 
     @app.get("/admin")
     def admin():
@@ -105,22 +123,42 @@ def init(app, db, Product, Order, require_admin):
         require_admin()
         f = request.form
         pid = f.get("id", type=int)
-        p = db.get_or_404(Product, pid) if pid else Product(version=0, stock=0)
-        p.name = f["name"].strip()[:120]
-        p.category = f.get("category", "").strip()[:60]
-        p.price = max(0, f.get("price", 0, type=int))
-        new_qty = max(0, f.get("stock", 0, type=int))
+        name = " ".join(f.get("name", "").split())[:120]
+        qty, price = f.get("stock", type=int), f.get("price", type=int)
+        if not name or qty is None or price is None or not 0 <= qty <= 1000000 or not 1 <= price <= 10000000:
+            flash("Write the name, quantity and price correctly.")
+            return redirect(url_for("manage", edit=pid))
+        if not first_time():
+            return redirect(url_for("manage"))
+        p, other = db.get_or_404(Product, pid) if pid else None, same_name(name)
+        if pid and other and other.id != pid:
+            db.session.rollback()
+            flash(f"Another product is already named {other.name}.")
+            return redirect(url_for("manage", edit=pid))
+        party, message = "Correction", "Saved."
+        if p:  # only apply what the person changed, so newer sales are kept
+            diff = qty - f.get("was", p.stock, type=int)
+        elif other:
+            p, diff, party = other, qty, "Added again"
+        else:
+            p, diff, party = Product(version=0, stock=0), qty, "Opening stock"
+        p.name, p.price = name, price
+        p.category = f.get("category", "").strip()[:60] or p.category or ""
         photo = picture("photo")
         if photo:
             p.image, p.mime, p.version = photo, "image/jpeg", p.version + 1
-        diff = new_qty - p.stock
-        p.stock = new_qty
         db.session.add(p)
-        if diff:  # every quantity change stays in the history
-            record("in" if diff > 0 else "out", [(p, abs(diff), 0)],
-                   party="Correction" if pid else "Opening stock")
+        db.session.flush()
+        if diff:
+            if not change_stock(p.id, diff):
+                db.session.rollback()
+                flash("Not enough stock for this change. Open the product again.")
+                return redirect(url_for("manage", edit=pid))
+            record("in" if diff > 0 else "out", [(p, abs(diff), 0)], party=party)
+        if party == "Added again":
+            message = f"{p.name} was already there, so {qty} were added to it."
         db.session.commit()
-        flash("Saved ✅")
+        flash(message)
         return redirect(url_for("manage"))
 
     @app.post("/admin/delete/<int:pid>")
@@ -137,35 +175,31 @@ def init(app, db, Product, Order, require_admin):
         if kind not in ("in", "out"):
             abort(404)
         f = request.form
-        rows = list(zip(f.getlist("item"), f.getlist("qty"), f.getlist("rate")))
+        rows = list(zip(f.getlist("pid"), f.getlist("qty"), f.getlist("rate")))
         if request.method == "POST":
+            if not first_time():
+                return redirect(url_for("records", kind=kind))
             lines, error = [], None
-            for name, qty, rate in rows:
-                name = name.strip()[:120]
-                if not name:
-                    continue
-                qty = int(qty) if qty.isdecimal() else 0
-                rate = int(rate) if rate.isdecimal() else 0
-                p = Product.query.filter(Product.active, db.func.lower(Product.name) == name.lower()).first()
-                if not p and kind == "in":
-                    p = Product(name=name, category="", price=0, stock=0, version=0)
-                    db.session.add(p)
-                    db.session.flush()
-                if not p or qty < 1:
-                    error = f"Check the item and number: {name}"
+            for pid, qty, rate in rows:
+                p = db.session.get(Product, int(pid)) if pid.isdecimal() else None
+                if not p or not p.active:
+                    error = "A product was removed. Open the bill again."
                     break
-                if not change_stock(p.id, qty if kind == "in" else -qty):
-                    error = f"Not enough stock: {name}"
+                if not qty.isdecimal() or not 1 <= int(qty) <= 1000000 or not (rate or "0").isdecimal() or int(rate or 0) > 10000000:
+                    error = f"Write a whole number for {p.name}."
                     break
-                lines.append((p, qty, rate))
+                if not change_stock(p.id, int(qty) if kind == "in" else -int(qty)):
+                    error = f"Not enough stock for {p.name}."
+                    break
+                lines.append((p, int(qty), int(rate or 0)))
             if lines and not error:
                 bill = record(kind, lines, day(f.get("day"), today()), f.get("party", "")[:120],
                               f.get("note", ""), picture("photo"))
                 db.session.commit()
                 return redirect(url_for("view_bill", bid=bill.id))
             db.session.rollback()
-            flash(error or "Write at least one item.")
-        return page("newbill", kind=kind, rows=rows or [("", "", "")], products=products())
+            flash(error or "Write a quantity for at least one product.")
+        return page("newbill", kind=kind, rows=rows, products=products())
 
     @app.get("/admin/bill/<int:bid>")
     def view_bill(bid):
@@ -183,7 +217,7 @@ def init(app, db, Product, Order, require_admin):
     @app.post("/admin/bill/<int:bid>/delete")
     def delete_bill(bid):
         require_admin()
-        bill = db.get_or_404(Bill, bid)
+        bill = db.get_or_404(Bill, bid, with_for_update=True)
         for m in bill.lines:
             if not change_stock(m.product_id, -m.qty if bill.kind == "in" else m.qty):
                 db.session.rollback()
