@@ -3,110 +3,126 @@
 <link rel="stylesheet" href="/admin.css">
 {% set token %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endset %}
 {% macro d(x) %}{{ x.strftime("%d/%m/%y") }}{% endmacro %}
-{% macro billcard(b) %}
-<a class="row {{ b.kind }}" href="/admin/bill/{{ b.id }}"><b>{{ "⬇️ IN" if b.kind == "in" else "⬆️ OUT" }} · {{ d(b.day) }} {{ b.party }}</b>
-<span>{% for m in b.lines %}{{ m.product.name }} × {{ m.qty }}{{ ", " if not loop.last }}{% endfor %}</span></a>
-{% endmacro %}
+{% macro pic(p) %}{% if p.mime %}<img src="/image/{{ p.id }}?v={{ p.version }}" alt="">{% else %}<i>📦</i>{% endif %}{% endmacro %}
 <main class="adm">
-{% if page != "home" %}<a class="back" href="/admin">⬅ Back</a>{% endif %}
+{% if page != "home" %}<a class="btn home" href="/admin">🏠 Home <small>واپس</small></a>{% endif %}
 
 {% if page == "home" %}
 <div class="tiles">
-  <a class="tile t1" href="/admin/stock"><i>📦</i>Stock<small>سامان</small></a>
-  <a class="tile t2" href="/admin/records/out"><i>📤</i>Out<small>باہر گیا</small></a>
-  <a class="tile t3" href="/admin/records/in"><i>📥</i>In<small>اندر آیا</small></a>
-  <a class="tile t4" href="/admin/manage"><i>✏️</i>Add / Change<small>نیا / تبدیلی</small></a>
+  <a class="tile blue" href="/admin/stock"><i>📦</i>My items<small>میرا سامان</small></a>
+  <a class="tile green" href="/admin/bill/new/in"><i>⬇️</i>Came IN<small>سامان آیا</small></a>
+  <a class="tile red" href="/admin/bill/new/out"><i>⬆️</i>Went OUT<small>سامان گیا</small></a>
+  <a class="tile purple" href="/admin/manage"><i>✏️</i>New item<small>نیا سامان</small></a>
+  <a class="tile soft green" href="/admin/records/in">📅 See IN<small>کیا آیا</small></a>
+  <a class="tile soft red" href="/admin/records/out">📅 See OUT<small>کیا گیا</small></a>
 </div>
 {% for o in orders %}
-<div class="card"><b>🛒 Website order #{{ o.id }}: {{ o.customer }}</b>
+<div class="card"><b>🛒 New order: {{ o.customer }}</b>
   <p>{% for i in o["items"] %}{{ i.name }} × {{ i.qty }}<br>{% endfor %}</p>
-  <form method="post" action="/admin/order/{{ o.id }}/confirm">{{ token }}<button>✅ Confirm</button></form>
-  <form method="post" action="/admin/order/{{ o.id }}/cancel">{{ token }}<button class="danger">✖ Cancel</button></form>
+  <form method="post" action="/admin/order/{{ o.id }}/confirm">{{ token }}<button class="green">✅ Yes</button></form>
+  <form method="post" action="/admin/order/{{ o.id }}/cancel">{{ token }}<button class="red">✖ No</button></form>
 </div>
 {% endfor %}
-<form method="post" action="/admin/logout">{{ token }}<button>Log out</button></form>
+<form method="post" action="/admin/logout">{{ token }}<button>🚪 Log out</button></form>
 
 {% elif page == "stock" %}
-<h1>📦 Stock</h1>
-<input id="find" type="search" placeholder="🔍 Type a name, like cup" aria-label="Search">
-<select id="cat" aria-label="Category"><option value="">All</option>{% for c in products|map(attribute="category")|select|unique %}<option>{{ c }}</option>{% endfor %}</select>
-{% for p in products %}
-<a class="row item" href="/admin/item/{{ p.id }}" data-name="{{ p.name|lower }}" data-cat="{{ p.category }}">
-  {% if p.mime %}<img src="/image/{{ p.id }}?v={{ p.version }}" alt="">{% else %}<i>📦</i>{% endif %}
-  <b>{{ p.name }}</b><em class="{{ 'low' if p.stock < 5 }}">{{ p.stock }}</em></a>
-{% else %}<p>No items yet.</p>{% endfor %}
+<input class="find" type="search" placeholder="🔍 Find  تلاش" aria-label="Find">
+<div class="grid">{% for p in products %}
+<a class="box pick" href="/admin/item/{{ p.id }}" data-name="{{ p.name|lower }}">{{ pic(p) }}<b>{{ p.name }}</b><em class="{{ 'low' if p.stock < 5 }}">{{ p.stock }}</em></a>
+{% else %}<p>No items yet.</p>{% endfor %}</div>
 
 {% elif page == "item" %}
-<h1>{{ p.name }}</h1>
-{% if p.mime %}<img class="big" src="/image/{{ p.id }}?v={{ p.version }}" alt="">{% endif %}
-<div class="nums"><div>Left<b>{{ p.stock }}</b></div><div class="in">Came in<b>{{ totals["in"][0] }}</b>Rs {{ totals["in"][1] }}</div><div class="out">Went out<b>{{ totals["out"][0] }}</b>Rs {{ totals["out"][1] }}</div></div>
-<p>{{ p.category }} {% if p.price %}Price: Rs {{ p.price }}{% endif %}</p>
-<form class="card">📅 From <input type="date" name="from" value="{{ start or '' }}"> To <input type="date" name="to" value="{{ end or '' }}"> <button>Show</button> <a href="/admin/item/{{ p.id }}">All dates</a></form>
+<div class="box">{{ pic(p) }}<h1>{{ p.name }}</h1></div>
+<div class="nums"><div class="blue">📦 Now<b>{{ p.stock }}</b></div><div class="green">⬇️ Came<b>{{ totals["in"][0] }}</b></div><div class="red">⬆️ Went<b>{{ totals["out"][0] }}</b></div></div>
+<details class="card" {{ "open" if start or end }}><summary>📅 Pick dates and money</summary>
+  <form>From <input type="date" name="from" value="{{ start or '' }}"> To <input type="date" name="to" value="{{ end or '' }}"> <button>Show</button></form>
+  <p>Bought for Rs {{ totals["in"][1] }}<br>Sold for Rs {{ totals["out"][1] }}</p></details>
 {% for m in moves %}
-<a class="row {{ m.bill.kind }}" href="/admin/bill/{{ m.bill_id }}"><b>{{ "⬇️ IN" if m.bill.kind == "in" else "⬆️ OUT" }} {{ m.qty }} · {{ d(m.bill.day) }}</b>
-<span>{% if m.bill.party %}{{ "From" if m.bill.kind == "in" else "To" }}: {{ m.bill.party }}{% endif %} {% if m.price %}· Rs {{ m.price }} each{% endif %} {{ m.bill.note }}</span></a>
-{% else %}<p>Nothing in these dates.</p>{% endfor %}
+<a class="row {{ 'green' if m.bill.kind == 'in' else 'red' }}" href="/admin/bill/{{ m.bill_id }}"><em>{{ "+" if m.bill.kind == "in" else "−" }}{{ m.qty }}</em><span>{{ d(m.bill.day) }}<br>{{ m.bill.party }}</span></a>
+{% else %}<p class="card">Nothing here.</p>{% endfor %}
 
 {% elif page == "records" %}
-<h1>{{ "📥 In" if kind == "in" else "📤 Out" }}: {{ d(when) }}</h1>
-<form class="card"><input type="date" name="day" value="{{ when }}"> <button>Show</button> <a href="?">Today</a></form>
-{% for b in bills %}{{ billcard(b) }}{% else %}<p class="card">Nothing {{ "came in" if kind == "in" else "went out" }} on this day.</p>{% endfor %}
-<a class="btn" href="/admin/bill/new/{{ kind }}">➕ New {{ kind|upper }} bill</a>
+<h1 class="center">{{ "⬇️ Came IN" if kind == "in" else "⬆️ Went OUT" }}<br>{{ d(when) }}</h1>
+<form class="days"><button type="button" data-step="-1">◀</button><input type="date" name="day" value="{{ when }}" onchange="this.form.submit()"><button type="button" data-step="1">▶</button></form>
+{% for b in bills %}
+<a class="row {{ 'green' if kind == 'in' else 'red' }}" href="/admin/bill/{{ b.id }}"><span>{% for m in b.lines %}<b>{{ m.qty }}</b> {{ m.product.name }}<br>{% endfor %}<small>{{ b.party }}</small></span></a>
+{% else %}<p class="card center">😴 Nothing on this day</p>{% endfor %}
 
 {% elif page == "newbill" %}
-<h1>{{ "📥 Items coming IN" if kind == "in" else "📤 Items going OUT" }}</h1>
-<form class="card" method="post">{{ token }}
-  <label>📅 Date <input type="date" name="day" required value="{{ request.form.day or today }}"></label>
-  <label>{{ "🏭 Bought from" if kind == "in" else "🚚 Sent to" }} (optional) <input name="party" value="{{ request.form.party }}"></label>
-  <datalist id="names">{% for p in products %}<option value="{{ p.name }}">{% endfor %}</datalist>
-  <div id="rows">{% for r in rows %}<div class="line"><input name="item" list="names" placeholder="Item name" value="{{ r[0] }}"><input name="qty" type="number" min="1" placeholder="How many" value="{{ r[1] }}"><input name="rate" type="number" min="0" placeholder="Price (optional)" value="{{ r[2] }}"></div>{% endfor %}</div>
-  <button type="button" id="more">➕ One more item</button>
-  <label>📝 Note (optional) <input name="note" value="{{ request.form.note }}"></label>
-  <label>📷 Bill photo (optional) <input type="file" accept="image/*" data-to="photo"></label>
+{% set color = "green" if kind == "in" else "red" %}
+<h1 class="center">{{ "⬇️ What came in?" if kind == "in" else "⬆️ What went out?" }}</h1>
+<form method="post">{{ token }}
+  <input class="find" type="search" placeholder="🔍 Find  تلاش" aria-label="Find">
+  <div class="grid">{% for p in products %}{% set old = rows|selectattr("0", "equalto", p.name)|first %}
+  <div class="box pick count" data-name="{{ p.name|lower }}">{{ pic(p) }}<b>{{ p.name }}</b><small>Have {{ p.stock }}</small>
+    <div class="step"><button type="button" data-add="-1" aria-label="Less">−</button><input type="number" name="qty" min="0" inputmode="numeric" value="{{ old[1] if old else 0 }}" aria-label="How many {{ p.name }}"><button type="button" data-add="1" aria-label="More">+</button></div>
+    <input type="hidden" name="item" value="{{ p.name }}">
+    <input class="rate" type="number" name="rate" min="0" placeholder="Price each" value="{{ old[2] if old }}">
+  </div>{% else %}<p>Add a new item first.</p>{% endfor %}</div>
+  <details class="card"><summary>➕ More (only if you want)</summary>
+    <label>📅 Date <input type="date" name="day" value="{{ request.form.day or today }}"></label>
+    <label>{{ "🏭 From who?" if kind == "in" else "🚚 To who?" }} <input name="party" value="{{ request.form.party }}"></label>
+    <label>📝 Note <input name="note" value="{{ request.form.note }}"></label>
+    <label>📷 Photo of bill <input type="file" accept="image/*" data-to="photo"></label>
+    <label><input type="checkbox" id="prices"> 💰 Write prices</label>
+  </details>
   <input type="hidden" name="photo" id="photo" value="{{ request.form.photo }}">
-  <button>✅ Save</button>
+  <button class="save {{ color }}">✅ SAVE <small>محفوظ کریں</small></button>
 </form>
 
 {% elif page == "bill" %}
-<div class="card"><h1>{{ "📥 IN" if bill.kind == "in" else "📤 OUT" }} bill #{{ bill.id }}</h1>
-<p>Date: {{ d(bill.day) }}<br>{% if bill.party %}{{ "From" if bill.kind == "in" else "To" }}: {{ bill.party }}<br>{% endif %}{{ bill.note }}</p>
-<table><tr><th>Item</th><th>Number</th><th>Price</th><th>Total</th></tr>
-{% for m in bill.lines %}<tr><td>{{ m.product.name }}</td><td>{{ m.qty }}</td><td>{{ m.price }}</td><td>{{ m.qty * m.price }}</td></tr>{% endfor %}</table>
-<h2>Total: Rs <span id="sum"></span></h2>
-{% if bill.has_image %}<img class="big" src="/admin/bill/{{ bill.id }}/photo" alt="Uploaded bill">{% endif %}</div>
-<button onclick="print()">🖨️ Print bill</button>
-<form method="post" action="/admin/bill/{{ bill.id }}/delete" onsubmit="return confirm('Delete this bill?')">{{ token }}<button class="danger">🗑️ Delete bill</button></form>
+<div class="card"><h1>{{ "⬇️ IN" if bill.kind == "in" else "⬆️ OUT" }} · {{ d(bill.day) }}</h1>
+<p>{{ bill.party }} {{ bill.note }}</p>
+<table><tr><th>Item</th><th>How many</th><th>Price</th><th>Total</th></tr>
+{% for m in bill.lines %}<tr><td>{{ m.product.name }}</td><td>{{ m.qty }}</td><td>{{ m.price }}</td><td class="sum">{{ m.qty * m.price }}</td></tr>{% endfor %}</table>
+<h2>Total: Rs <span id="total"></span></h2>
+{% if bill.has_image %}<img class="photo" src="/admin/bill/{{ bill.id }}/photo" alt="Bill photo">{% endif %}</div>
+<button class="blue" onclick="print()">🖨️ Print</button>
+<form method="post" action="/admin/bill/{{ bill.id }}/delete" onsubmit="return confirm('Delete this bill?')">{{ token }}<button class="red">🗑️ Delete</button></form>
 
 {% elif page == "manage" %}
-<a class="btn in" href="/admin/bill/new/in">📥 Items came IN</a> <a class="btn out" href="/admin/bill/new/out">📤 Items went OUT</a>
 <form class="card" method="post" action="/admin/save">{{ token }}
-  <h2>{{ "✏️ Change item" if edit else "➕ New item" }}</h2>
+  <h1>{{ "✏️ Change item" if edit else "➕ New item" }}</h1>
   <input type="hidden" name="id" value="{{ edit.id if edit }}"><input type="hidden" name="photo" id="photo">
-  <label>Name <input name="name" required value="{{ edit.name if edit }}"></label>
-  <label>How many <input type="number" name="stock" min="0" required value="{{ edit.stock if edit }}"></label>
-  <label>Selling price (items with a price show in the shop) <input type="number" name="price" min="0" value="{{ edit.price if edit }}"></label>
-  <label>Category (optional) <input name="category" value="{{ edit.category if edit }}"></label>
-  <label>Picture (optional) <input type="file" accept="image/*" data-to="photo"></label>
-  <button>✅ Save</button>
+  <label>Name <small>نام</small><input name="name" required value="{{ edit.name if edit }}"></label>
+  <label>How many? <small>کتنے</small><input type="number" name="stock" min="0" required value="{{ edit.stock if edit }}"></label>
+  <label>📷 Picture<input type="file" accept="image/*" data-to="photo"></label>
+  <details {{ "open" if edit }}><summary>➕ More (only if you want)</summary>
+    <label>Selling price (shows item in shop)<input type="number" name="price" min="0" value="{{ edit.price if edit }}"></label>
+    <label>Group<input name="category" value="{{ edit.category if edit }}"></label></details>
+  <button class="save green">✅ SAVE <small>محفوظ کریں</small></button>
 </form>
-{% for p in products %}<div class="row"><b>{{ p.name }} ({{ p.stock }})</b><a href="?edit={{ p.id }}">✏️ Change</a>
-<form method="post" action="/admin/delete/{{ p.id }}" onsubmit="return confirm('Delete this item?')">{{ token }}<button class="danger">🗑️</button></form></div>{% endfor %}
-<h2>Last bills</h2>{% for b in bills %}{{ billcard(b) }}{% endfor %}
+{% if edit %}<form method="post" action="/admin/delete/{{ edit.id }}" onsubmit="return confirm('Delete this item?')">{{ token }}<button class="red">🗑️ Delete item</button></form>{% endif %}
+<h2>Tap an item to change it</h2>
+<div class="grid">{% for p in products %}<a class="box" href="?edit={{ p.id }}">{{ pic(p) }}<b>{{ p.name }}</b></a>{% endfor %}</div>
 {% endif %}
 </main>
 <script>
-const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
-if ($('#find')) $('#find').oninput = $('#cat').onchange = () => all('.item').forEach(a =>
-  a.hidden = !a.dataset.name.includes($('#find').value.toLowerCase().trim()) || ($('#cat').value && a.dataset.cat !== $('#cat').value));
-if ($('#more')) $('#more').onclick = () => {
-  const n = $('.line').cloneNode(true);
-  n.querySelectorAll('input').forEach(i => i.value = '');
-  $('#rows').append(n);
-};
-if ($('#sum')) $('#sum').textContent = all('td:last-child').reduce((t, c) => t + Number(c.textContent), 0);
+const all = (s, r = document) => [...r.querySelectorAll(s)];
+all('.find').forEach(f => {
+  f.oninput = () => all('.pick').forEach(c => c.hidden = !c.dataset.name.includes(f.value.toLowerCase().trim()));
+  f.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+});
+all('.count').forEach(card => {
+  const q = card.querySelector('[name=qty]');
+  const show = () => card.classList.toggle('on', +q.value > 0);
+  all('[data-add]', card).forEach(b => b.onclick = () => { q.value = Math.max(0, +q.value + +b.dataset.add); show(); });
+  q.oninput = show; show();
+  // only chosen items are sent
+  q.form.addEventListener('submit', () => { if (!(+q.value > 0)) all('input', card).forEach(i => i.disabled = true); });
+});
+const prices = document.getElementById('prices');
+if (prices) prices.onchange = () => document.querySelector('.adm').classList.toggle('priced', prices.checked);
+all('[data-step]').forEach(b => b.onclick = () => {
+  const i = b.form.day, x = new Date(i.value);
+  x.setUTCDate(x.getUTCDate() + +b.dataset.step);
+  i.value = x.toISOString().slice(0, 10); b.form.submit();
+});
+const total = document.getElementById('total');
+if (total) total.textContent = all('.sum').reduce((t, c) => t + +c.textContent, 0);
 all('input[data-to]').forEach(input => input.onchange = async () => {
   if (!input.files[0]) return;
-  const buttons = all('form button'); buttons.forEach(b => b.disabled = true);
+  const save = input.form.querySelector('.save'); save.disabled = true;
   try {
     const img = await createImageBitmap(input.files[0]);
     const s = Math.min(1, 1400 / Math.max(img.width, img.height));
@@ -116,8 +132,8 @@ all('input[data-to]').forEach(input => input.onchange = async () => {
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
     x.drawImage(img, 0, 0, c.width, c.height);
     document.getElementById(input.dataset.to).value = c.toDataURL('image/jpeg', .8);
-  } catch { alert('Use a JPG or PNG picture.'); input.value = ''; }
-  buttons.forEach(b => b.disabled = false);
+  } catch { alert('Choose another picture.'); input.value = ''; }
+  save.disabled = false;
 });
 </script>
 {% endblock %}
